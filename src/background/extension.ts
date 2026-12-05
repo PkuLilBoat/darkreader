@@ -5,6 +5,8 @@ import {getDynamicThemeFixesFor} from '../generators/dynamic-theme';
 import createStaticStylesheet from '../generators/static-theme';
 import {createSVGFilterStylesheet, getSVGFilterMatrixValue, getSVGReverseFilterMatrixValue} from '../generators/svg-filter';
 import {ThemeEngine} from '../generators/theme-engines';
+import {createPageGrayscaleStyle, getPageGrayscaleFilter} from '../generators/page-grayscale';
+import {getThemeForURL, isPageGrayscaleEnabled} from '../utils/page-grayscale';
 import {AutomationMode} from '../utils/automation';
 import {debounce} from '../utils/debounce';
 import {isSystemDarkModeEnabled, runColorSchemeChangeDetector} from '../utils/media-query';
@@ -617,7 +619,8 @@ export class Extension {
         }
 
         const darkThemeDetected = settings.enabledByDefault && settings.detectDarkTheme && tab.isDarkThemeDetected;
-        if (!settings.enabledByDefault || isInDarkList || darkThemeDetected) {
+        const hasPageGrayscale = Boolean(getPageGrayscaleFilter(getThemeForURL(url, settings)));
+        if (!settings.enabledByDefault || (!hasPageGrayscale && (isInDarkList || darkThemeDetected))) {
             const toggledList = getToggledList(settings.enabledFor);
             Extension.changeSettings({enabledFor: toggledList}, true);
             return;
@@ -707,10 +710,23 @@ export class Extension {
     private static getTabMessage = (tabURL: string, url: string, isTopFrame: boolean, topFrameHasDarkTheme?: boolean): TabData => {
         const settings = UserStorage.settings;
         const tabInfo = Extension.getTabInfo(tabURL);
-        if (Extension.isExtensionSwitchedOn() && isURLEnabled(tabURL, settings, tabInfo) && !topFrameHasDarkTheme) {
+        let theme = getThemeForURL(tabURL, settings);
+        const hasDarkTheme = Boolean(topFrameHasDarkTheme && settings.detectDarkTheme && !isURLInList(tabURL, settings.enabledFor));
+        if (Extension.isExtensionSwitchedOn() &&
+            (!isURLEnabled(tabURL, settings, tabInfo) || hasDarkTheme) &&
+            isPageGrayscaleEnabled(tabURL, settings, tabInfo)) {
+            return {
+                type: MessageTypeBGtoCS.ADD_STATIC_THEME,
+                data: {
+                    css: createPageGrayscaleStyle(theme, isTopFrame),
+                    theme,
+                    detectDarkTheme: false,
+                },
+            };
+        }
+        if (Extension.isExtensionSwitchedOn() && isURLEnabled(tabURL, settings, tabInfo) && !hasDarkTheme) {
             const custom = settings.customThemes.find(({url: urlList}) => isURLInList(tabURL, urlList));
             const preset = custom ? null : settings.presets.find(({urls}) => isURLInList(tabURL, urls));
-            let theme = custom ? custom.theme : preset ? preset.theme : settings.theme;
             if (Extension.autoState === 'scheme-dark' || Extension.autoState === 'scheme-light') {
                 const mode = Extension.autoState === 'scheme-dark' ? 1 : 0;
                 theme = {...theme, mode};

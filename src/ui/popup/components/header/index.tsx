@@ -6,6 +6,7 @@ import {HOMEPAGE_URL} from '../../../../utils/links';
 import {getLocalMessage} from '../../../../utils/locales';
 import {isChromium} from '../../../../utils/platform';
 import {isLocalFile} from '../../../../utils/url';
+import {isPageGrayscaleEnabled} from '../../../../utils/page-grayscale';
 import {Toggle} from '../../../controls';
 import {SettingsIcon, SunMoonIcon, SystemIcon, WatchIcon} from '../../../icons';
 import SiteToggle from '../site-toggle';
@@ -57,11 +58,13 @@ export function getSiteToggleMessage(props: ExtWrapper) {
         getLocalMessage('page_protected')
         : isFile && !data.isAllowedFileSchemeAccess ?
             getLocalMessage('local_files_forbidden')
-            : tab.isInDarkList ?
-                getLocalMessage('page_in_dark_list')
-                : tab.isDarkThemeDetected ?
-                    getLocalMessage('dark_theme_detected')
-                    : getLocalMessage('configure_site_toggle');
+            : (tab.isInDarkList || tab.isDarkThemeDetected) && isPageGrayscaleEnabled(tab.url, data.settings, tab, data.isAllowedFileSchemeAccess) ?
+                getLocalMessage('page_grayscale')
+                : tab.isInDarkList ?
+                    getLocalMessage('page_in_dark_list')
+                    : tab.isDarkThemeDetected ?
+                        getLocalMessage('dark_theme_detected')
+                        : getLocalMessage('configure_site_toggle');
 }
 
 function Header(props: HeaderProps) {

@@ -25,7 +25,12 @@ document.querySelector('#shadow').attachShadow({mode:'closed'}).innerHTML='<img 
 window.addLate=()=>document.querySelector('#late').innerHTML='<img src="${image}">';</script></body></html>`;
 const server = createServer((req, res) => {
     res.setHeader('Content-Type', 'text/html');
-    res.end(req.url === '/frame' ? `<html><body style="margin:0"><img style="width:80px;height:80px" src="${image}"></body></html>` : html.replace('PORT', String(server.address().port)));
+    let content = html.replace('PORT', String(server.address().port));
+    if (req.url === '/dark') {
+        content = content.replace('<head>', '<head><meta name="color-scheme" content="dark">')
+            .replace('background:#ffffff;color:#111111', 'background:#202020;color:#eeeeee');
+    }
+    res.end(req.url === '/frame' ? `<html><body style="margin:0"><img style="width:80px;height:80px" src="${image}"></body></html>` : content);
 });
 await new Promise(r => server.listen(0, '0.0.0.0', r));
 const url = `http://127.0.0.1:${server.address().port}/test`;
@@ -148,6 +153,61 @@ try {
     assert.equal(newLabels.indexOf('Whole-page grayscale'),newLabels.indexOf('Grayscale')+1);
     check('New design also places the independent slider below Grayscale');
     await send('ui-bg-change-settings',{previewNewDesign:false});
+    // Reproduce native-dark detection with no manually enabled site exception.
+    await send('ui-bg-change-settings',{detectDarkTheme:true,enabledFor:[],disabledFor:[]});
+    const darkURL = url.replace('/test', '/dark');
+    for (const engine of ['dynamicTheme','cssFilter','svgFilter','staticTheme']) {
+        await setTheme({engine,pageGrayscale:100});
+        await page.goto(darkURL,{waitUntil:'networkidle0'});
+        await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)' &&
+            document.documentElement.getAttribute('data-darkreader-mode')==='static');
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(32, 32, 32)');
+        assert.equal((await getData()).settings.enabledFor.length,0);
+        await page.screenshot({path:resolve(out,`${engine}-native-dark-100.png`)});
+        check(`${engine}: native dark theme retains grayscale without recoloring the site`);
+        await setTheme({pageGrayscale:50});
+        await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(0.5)');
+        check(`${engine}: native dark theme strength changes without reload`);
+        await setTheme({pageGrayscale:0});
+        await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='none');
+        check(`${engine}: zero removes the filter while native dark theme remains`);
+    }
+    await setTheme({engine:'dynamicTheme',pageGrayscale:100});
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)');
+    await send('ui-bg-change-settings',{disabledFor:['127.0.0.1']});
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='none');
+    check('Explicitly disabled dark site remains unfiltered');
+    await send('ui-bg-change-settings',{disabledFor:[],enabled:false});
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='none');
+    check('Global off removes grayscale on native-dark pages');
+    await send('ui-bg-change-settings',{enabled:true});
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)');
+    await page.reload({waitUntil:'networkidle0'});
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)' &&
+        document.documentElement.getAttribute('data-darkreader-mode')==='static');
+    check('Native-dark grayscale survives reload and global re-enable');
+    await page.bringToFront();
+    await popup.reload({waitUntil:'networkidle0'});
+    await popup.waitForSelector('.site-toggle--active');
+    await popup.$eval('.site-toggle',e=>e.click());
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='none');
+    assert((await getData()).settings.disabledFor.includes(new URL(url).host));
+    check('Native-dark site button disables grayscale and records explicit exclusion');
+    await popup.$eval('.site-toggle',e=>e.click());
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)');
+    assert.equal((await getData()).settings.enabledFor.length,0);
+    check('Native-dark site button re-enables grayscale without forcing dark recoloring');
+    for (const [site,liveURL] of [['oil-book','https://book.oiloil.org/']]) {
+        await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'dark'}]);
+        await page.goto(liveURL,{waitUntil:'networkidle2',timeout:45000});
+        await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)' &&
+            document.documentElement.getAttribute('data-darkreader-mode')==='static',{timeout:15000});
+        assert.equal((await getData()).settings.enabledFor.length,0);
+        report[site]=await page.evaluate(()=>({url:location.href,filter:getComputedStyle(document.documentElement).filter,
+            mode:document.documentElement.getAttribute('data-darkreader-mode'),images:[...document.images].filter(i=>i.complete&&i.naturalWidth>100).length}));
+        await page.screenshot({path:resolve(out,`${site}-native-dark.png`)});
+        check(`${site}: live dark site retains grayscale with no enabled-site exception`,report[site]);
+    }
     try {
         await page.goto('https://www.bilibili.com/',{waitUntil:'domcontentloaded',timeout:30000});
         await page.waitForFunction(()=>getComputedStyle(document.documentElement).filter==='grayscale(1)',{timeout:15000});

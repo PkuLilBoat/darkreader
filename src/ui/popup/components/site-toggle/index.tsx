@@ -2,6 +2,7 @@ import {m} from 'malevic';
 
 import type {ExtWrapper} from '../../../../definitions';
 import {getURLHostOrProtocol, isURLEnabled, isPDF} from '../../../../utils/url';
+import {isPageGrayscaleEnabled} from '../../../../utils/page-grayscale';
 import {Button} from '../../../controls';
 
 import CheckmarkIcon from './checkmark-icon';
@@ -26,7 +27,8 @@ export function getSiteToggleData(props: ExtWrapper) {
         (!tab.isProtected && !pdf) ||
         tab.isInjected
     );
-    const isSiteEnabled: boolean = isURLEnabled(tab.url, data.settings, tab, data.isAllowedFileSchemeAccess) && Boolean(tab.isInjected);
+    const isSiteEnabled: boolean = (isURLEnabled(tab.url, data.settings, tab, data.isAllowedFileSchemeAccess) ||
+        isPageGrayscaleEnabled(tab.url, data.settings, tab, data.isAllowedFileSchemeAccess)) && Boolean(tab.isInjected);
     const host = getURLHostOrProtocol(tab.url);
     const displayHost = host.startsWith('www.') ? host.substring(4) : host;
 

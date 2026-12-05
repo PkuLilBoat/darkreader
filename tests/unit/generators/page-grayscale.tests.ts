@@ -1,9 +1,34 @@
-import {DEFAULT_THEME} from '../../../src/defaults';
+import {DEFAULT_THEME, DEFAULT_SETTINGS} from '../../../src/defaults';
 import {cssFilterStyleSheetTemplate} from '../../../src/generators/css-filter';
 import {createPageGrayscaleStyle, getPageGrayscaleFilter} from '../../../src/generators/page-grayscale';
 import {createSVGFilterStylesheet} from '../../../src/generators/svg-filter';
 import {indexSitesFixesConfig} from '../../../src/generators/utils/parse';
 import {validateTheme} from '../../../src/utils/validation';
+import {getThemeForURL, isPageGrayscaleEnabled} from '../../../src/utils/page-grayscale';
+
+test('Native dark detection and dark-site lists do not disable whole-page grayscale', () => {
+    const settings = {...DEFAULT_SETTINGS, theme: {...DEFAULT_THEME, pageGrayscale: 100}};
+    expect(isPageGrayscaleEnabled('https://example.com', settings, {isInDarkList: true, isDarkThemeDetected: true})).toBe(true);
+    expect(isPageGrayscaleEnabled('https://example.com', {...settings, disabledFor: ['example.com']}, {})).toBe(false);
+    expect(isPageGrayscaleEnabled('https://example.com', {...settings, enabledByDefault: false}, {})).toBe(false);
+    expect(isPageGrayscaleEnabled('https://example.com', {...settings, enabledByDefault: false, enabledFor: ['example.com']}, {})).toBe(true);
+});
+
+test('Grayscale retains protected-page, PDF and local-file access restrictions', () => {
+    const settings = {...DEFAULT_SETTINGS, theme: {...DEFAULT_THEME, pageGrayscale: 100}, enableForPDF: false};
+    expect(isPageGrayscaleEnabled('https://example.com', settings, {isProtected: true})).toBe(false);
+    expect(isPageGrayscaleEnabled('https://example.com/test.pdf', settings, {})).toBe(false);
+    expect(isPageGrayscaleEnabled('file:///test.html', settings, {}, false)).toBe(false);
+});
+
+test('Per-site themes and presets determine whether grayscale remains active on dark pages', () => {
+    const customTheme = {...DEFAULT_THEME, pageGrayscale: 0};
+    const settings = {...DEFAULT_SETTINGS, theme: {...DEFAULT_THEME, pageGrayscale: 100}, customThemes: [{url: ['example.com'], theme: customTheme, builtIn: false}]};
+    expect(getThemeForURL('https://example.com', settings)).toBe(customTheme);
+    expect(isPageGrayscaleEnabled('https://example.com', settings, {isDarkThemeDetected: true})).toBe(false);
+    const preset = {...DEFAULT_THEME, pageGrayscale: 50};
+    expect(getThemeForURL('https://example.com', {...settings, customThemes: [], presets: [{id: 'test', name: 'Test', urls: ['example.com'], theme: preset}]})).toBe(preset);
+});
 
 test('Whole-page grayscale accepts legacy settings and validates its independent range', () => {
     expect(getPageGrayscaleFilter({...DEFAULT_THEME, pageGrayscale: undefined!})).toBeNull();

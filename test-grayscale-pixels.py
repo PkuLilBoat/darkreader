@@ -27,5 +27,12 @@ for name in ['img', 'bg', 'canvas', 'svg', 'shadow', 'frame', 'video', 'late']:
     assert rgb == (155, 27, 27), (name, rgb)
     checks.append({'engine': 'dynamicTheme', 'content': name, 'strength': 50, 'rgb': rgb})
 
+# Native-dark fallback must neutralize the complete composition, including media.
+for name in [f'{engine}-native-dark-100' for engine in ['dynamicTheme', 'cssFilter', 'svgFilter', 'staticTheme']] + ['oil-book-native-dark']:
+    image = Image.open(out / f'{name}.png').convert('RGB')
+    colored_pixels = sum(max(rgb) - min(rgb) > 1 for rgb in image.getdata())
+    assert colored_pixels == 0, (name, colored_pixels)
+    checks.append({'content': name, 'strength': 100, 'coloredPixels': colored_pixels})
+
 (out / 'pixel-tests.json').write_text(json.dumps({'passed': len(checks), 'checks': checks}, indent=2))
 print(f'{len(checks)} screenshot pixel checks passed')

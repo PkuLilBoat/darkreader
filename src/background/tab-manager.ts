@@ -19,7 +19,7 @@ declare const __THUNDERBIRD__: boolean;
 
 interface TabManagerOptions {
     getConnectionMessage: (tabURl: string, url: string, isTopFrame: boolean, topFrameHasDarkTheme?: boolean) => Promise<MessageBGtoCS>;
-    getTabMessage: (tabURL: string, url: string, isTopFrame: boolean) => MessageBGtoCS;
+    getTabMessage: (tabURL: string, url: string, isTopFrame: boolean, topFrameHasDarkTheme?: boolean) => MessageBGtoCS;
     onColorSchemeChange: (isDark: boolean) => void;
     waitUntilReady: () => Promise<void>;
 }
@@ -191,7 +191,7 @@ export default class TabManager {
                     const isTopFrame: boolean = (__CHROMIUM_MV2__ || __CHROMIUM_MV3__) ? (frameId === 0 || message.data.isTopFrame) : frameId === 0;
                     TabManager.stateManager.loadState().then(() => {
                         if (TabManager.tabs[tabId][frameId].timestamp < TabManager.timestamp) {
-                            const response = TabManager.getTabMessage(tabURL, url, isTopFrame);
+                            const response = TabManager.getTabMessage(tabURL, url, isTopFrame, TabManager.tabs[tabId]?.[0]?.darkThemeDetected);
                             response.scriptId = message.scriptId!;
                             TabManager.sendDocumentMessage(tabId, documentId!, response, frameId!);
                         }
@@ -221,16 +221,13 @@ export default class TabManager {
                         frame.darkThemeDetected = true;
                         const {documentId, scriptId} = frame;
                         if (documentId) {
-                            const message = {
-                                type: MessageTypeBGtoCS.CLEAN_UP,
-                                scriptId,
-                            };
+                            const tabURL = frames[0]?.url || sender.tab!.url!;
+                            const message = TabManager.getTabMessage(tabURL, frame.url!, frameId === 0, true);
+                            message.scriptId = scriptId;
                             TabManager.sendDocumentMessage(tabId, documentId, message, frameId);
                         }
-                        if (frameId === 0) {
-                            IconManager.setIcon({tabId, isActive: false});
-                        }
                     }
+                    TabManager.stateManager.saveState();
                     break;
                 }
 
@@ -496,7 +493,7 @@ export default class TabManager {
                             return;
                         }
 
-                        const message = TabManager.getTabMessage(tabURL, url!, isTop || false);
+                        const message = TabManager.getTabMessage(tabURL, url!, isTop || false, frames[0]?.darkThemeDetected);
                         message.scriptId = scriptId;
 
                         if (tab.active && isTop) {

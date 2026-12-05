@@ -4,12 +4,14 @@ import type {ViewProps} from '../../../definitions';
 import {getLocalMessage} from '../../../utils/locales';
 import {isChromium} from '../../../utils/platform';
 import {isURLEnabled, isPDF, isLocalFile} from '../../../utils/url';
+import {isPageGrayscaleEnabled} from '../../../utils/page-grayscale';
 import {ControlGroup} from '../../controls';
 import SiteToggle from '../components/site-toggle';
 
 export default function SiteToggleGroup(props: ViewProps) {
     const tab = props.data.activeTab;
-    const isPageEnabled = isURLEnabled(tab.url, props.data.settings, tab, props.data.isAllowedFileSchemeAccess);
+    const isPageEnabled = isURLEnabled(tab.url, props.data.settings, tab, props.data.isAllowedFileSchemeAccess) ||
+        isPageGrayscaleEnabled(tab.url, props.data.settings, tab, props.data.isAllowedFileSchemeAccess);
     const isFile = isChromium && isLocalFile(tab.url);
     const {isDarkThemeDetected, isProtected, isInDarkList} = tab;
     let descriptionText = '';
@@ -18,6 +20,8 @@ export default function SiteToggleGroup(props: ViewProps) {
         descriptionText = getLocalMessage('local_files_forbidden');
     } else if (isPDF(tab.url)) {
         descriptionText = isPageEnabled ? 'Enabled for PDF files' : 'Disabled for PDF files';
+    } else if ((isDarkThemeDetected || isInDarkList) && isPageGrayscaleEnabled(tab.url, props.data.settings, tab, props.data.isAllowedFileSchemeAccess)) {
+        descriptionText = getLocalMessage('page_grayscale');
     } else if (isDarkThemeDetected) {
         descriptionText = 'Dark theme detected on page';
     } else if (isPageEnabled) {
