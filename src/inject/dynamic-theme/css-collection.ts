@@ -72,6 +72,7 @@ export async function collectCSS(): Promise<string> {
     }
 
     addStaticCSS('.darkreader--override', 'Override Style');
+    addStaticCSS('.darkreader--page-grayscale', 'Whole-page Grayscale');
 
     return css.join('\n');
 }

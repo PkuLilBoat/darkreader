@@ -16,6 +16,7 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
                 brightness: 110,
                 contrast: 90,
                 grayscale: 20,
+                pageGrayscale: 0,
                 sepia: 10,
                 useFont: false,
                 fontFamily: 'Segoe UI',

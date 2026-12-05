@@ -54,6 +54,11 @@ function MainGroup({theme, change}: ThemeGroupProps) {
                 value={theme.grayscale}
                 onChange={(v) => change({grayscale: v})}
             />
+            <Grayscale
+                wholePage
+                value={theme.pageGrayscale}
+                onChange={(v) => change({pageGrayscale: v})}
+            />
             <Scheme
                 isDark={theme.mode === 1}
                 onChange={(isDark) => change({mode: isDark ? 1 : 0})}

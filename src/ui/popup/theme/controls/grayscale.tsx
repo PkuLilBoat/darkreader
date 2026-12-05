@@ -6,9 +6,9 @@ import {Slider} from '../../../controls';
 import {formatPercent} from './format';
 import ThemeControl from './theme-control';
 
-export default function Grayscale(props: {value: number; onChange: (v: number) => void}) {
+export default function Grayscale(props: {value: number; onChange: (v: number) => void; wholePage?: boolean}) {
     return (
-        <ThemeControl label={getLocalMessage('grayscale')}>
+        <ThemeControl label={getLocalMessage(props.wholePage ? 'page_grayscale' : 'grayscale')}>
             <Slider
                 value={props.value}
                 min={0}

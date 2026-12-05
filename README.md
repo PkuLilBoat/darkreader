@@ -1,3 +1,5 @@
+> **Personal fork: whole-page grayscale / 整页灰度** — Adds a separate 0–100% control below the existing Grayscale setting. See [功能与安装说明](WHOLE_PAGE_GRAYSCALE.md). This is a personal modification, not an official Dark Reader release. The upstream README follows.
+
 <p align="center"><a href="https://darkreader.org" target="_blank" rel="noreferrer noopener"><img width="250" alt="Dark Reader's mascot" src="https://raw.githubusercontent.com/darkreader/darkreader.github.io/master/images/darkreader-mascot.svg"></a></p>
 <p align="center">Dark Reader <strong>analyzes</strong> web pages and aims to <strong>reduce eyestrain</strong> while browsing the web.</p>
 <br/>

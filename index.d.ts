@@ -64,6 +64,11 @@ declare namespace DarkReader {
          */
         grayscale: number;
         /**
+         * Whole-page grayscale, including images and video (0 - 100).
+         * Default 0.
+         */
+        pageGrayscale: number;
+        /**
          * Sepia (0 - 100).
          * Default 0.
          */

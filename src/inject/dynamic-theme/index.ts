@@ -1,5 +1,6 @@
 import type {Theme, DynamicThemeFix} from '../../definitions';
 import {getCSSFilterValue} from '../../generators/css-filter';
+import {createPageGrayscaleStyle} from '../../generators/page-grayscale';
 import {createTextStyle} from '../../generators/text-style';
 import {forEach, push, toArray} from '../../utils/array';
 import {clearColorCache, getSRGBLightness, parseColorWithCache} from '../../utils/color';
@@ -326,6 +327,7 @@ function createStaticStyleOverrides() {
     }
 
     staticStyleInjector.inject('override', fixes && fixes.css ? replaceCSSTemplates(fixes.css) : '', 'ending');
+    staticStyleInjector.inject('page-grayscale', createPageGrayscaleStyle(theme!, !isIFrame), 'ending');
 }
 
 const shadowRootsWithOverrides = new Set<ShadowRoot>();
@@ -1011,6 +1013,7 @@ export function removeDynamicTheme(): void {
         const selectors = [
             '.darkreader--user-agent',
             '.darkreader--text',
+            '.darkreader--page-grayscale',
             '.darkreader--invert',
             '.darkreader--inline',
             '.darkreader--override',

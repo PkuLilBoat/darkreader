@@ -3,6 +3,7 @@ import {parseArray, formatArray} from '../utils/text';
 import {compareURLPatterns} from '../utils/url';
 
 import {createTextStyle} from './text-style';
+import {createPageGrayscaleStyle} from './page-grayscale';
 import {formatSitesFixesConfig} from './utils/format';
 import {applyColorMatrix, createFilterMatrix} from './utils/matrix';
 import {parseSitesFixesConfig, getSitesFixesFor} from './utils/parse';
@@ -95,6 +96,8 @@ export default function createStaticStylesheet(config: Theme, url: string, isTop
         lines.push('/* Font */');
         lines.push(createTextStyle(config));
     }
+
+    lines.push(createPageGrayscaleStyle(config, isTopFrame));
 
     return lines
         .filter((ln) => ln)

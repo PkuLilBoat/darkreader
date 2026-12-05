@@ -4,6 +4,7 @@ import {parseArray, formatArray} from '../utils/text';
 import {compareURLPatterns, isURLInList} from '../utils/url';
 
 import {createTextStyle} from './text-style';
+import {getPageGrayscaleFilter} from './page-grayscale';
 import {formatSitesFixesConfig} from './utils/format';
 import {applyColorMatrix, createFilterMatrix} from './utils/matrix';
 import {parseSitesFixesConfig, getSitesFixesFor} from './utils/parse';
@@ -56,11 +57,14 @@ export function cssFilterStyleSheetTemplate(filterRoot: string, filterValue: str
 
     lines.push('@media screen {');
 
+    const pageFilter = getPageGrayscaleFilter(config);
+    const rootFilter = [filterValue, pageFilter].filter(Boolean).join(' ');
+
     // Add leading rule
-    if (filterValue && isTopFrame) {
+    if (rootFilter && isTopFrame) {
         lines.push('');
         lines.push('/* Leading rule */');
-        lines.push(createLeadingRule(filterRoot, filterValue));
+        lines.push(createLeadingRule(filterRoot, rootFilter));
     }
 
     if (config.mode === FilterMode.dark) {
@@ -86,6 +90,13 @@ export function cssFilterStyleSheetTemplate(filterRoot: string, filterValue: str
         lines.push('  filter: none !important;');
         lines.push('}');
     });
+
+    if (isTopFrame && pageFilter) {
+        lines.push(':fullscreen {');
+        lines.push(`  -webkit-filter: ${pageFilter} !important;`);
+        lines.push(`  filter: ${pageFilter} !important;`);
+        lines.push('}');
+    }
 
     if (isTopFrame) {
         const light: [number, number, number] = [255, 255, 255];

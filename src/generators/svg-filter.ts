@@ -1,11 +1,18 @@
 import type {Theme} from '../definitions';
 import {isFirefox} from '../utils/platform';
 
-import {cssFilterStyleSheetTemplate} from './css-filter';
+import {cssFilterStyleSheetTemplate, getCSSFilterValue} from './css-filter';
+import {getPageGrayscaleFilter} from './page-grayscale';
 import {createFilterMatrix, Matrix} from './utils/matrix';
 import type {SiteFixesIndex} from './utils/parse';
 
 export function createSVGFilterStylesheet(config: Theme, url: string, isTopFrame: boolean, fixes: string, index: SiteFixesIndex): string {
+    // Chromium's SVG URL filters can skip the final CSS grayscale for
+    // out-of-process iframes. Use its CSS filter path while this option is on,
+    // keeping the root filter on html so fixed-position layout is preserved.
+    if (getPageGrayscaleFilter(config)) {
+        return cssFilterStyleSheetTemplate('html', getCSSFilterValue(config) || '', 'invert(100%) hue-rotate(180deg)', config, url, isTopFrame, fixes, index);
+    }
     let filterValue: string;
     let reverseFilterValue: string;
     if (isFirefox) {

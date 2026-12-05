@@ -203,6 +203,7 @@ export function validateTheme(theme: Partial<Theme> | null | undefined): ThemeVa
     validateProperty(theme, 'brightness', isNumberBetween(0, 200), DEFAULT_THEME);
     validateProperty(theme, 'contrast', isNumberBetween(0, 200), DEFAULT_THEME);
     validateProperty(theme, 'grayscale', isNumberBetween(0, 100), DEFAULT_THEME);
+    validateProperty(theme, 'pageGrayscale', isNumberBetween(0, 100), DEFAULT_THEME);
     validateProperty(theme, 'sepia', isNumberBetween(0, 100), DEFAULT_THEME);
     validateProperty(theme, 'useFont', isBoolean, DEFAULT_THEME);
     validateProperty(theme, 'fontFamily', isNonEmptyString, DEFAULT_THEME);

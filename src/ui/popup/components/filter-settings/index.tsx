@@ -76,6 +76,15 @@ export default function FilterSettings({data, actions}: ExtWrapper, ...children:
             {contrast}
             {sepia}
             {grayscale}
+            <UpDown
+                value={theme.pageGrayscale}
+                min={0}
+                max={100}
+                step={5}
+                default={0}
+                name={getLocalMessage('page_grayscale')}
+                onChange={(value) => setConfig({pageGrayscale: value})}
+            />
             <CustomSettingsToggle data={data} actions={actions} />
             <div class="filter-settings__content">
                 {...children}

@@ -57,6 +57,7 @@ export interface Theme {
     brightness: number;
     contrast: number;
     grayscale: number;
+    pageGrayscale: number;
     sepia: number;
     useFont: boolean;
     fontFamily: string;

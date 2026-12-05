@@ -24,6 +24,7 @@ export const DEFAULT_THEME: Theme = {
     brightness: 100,
     contrast: 100,
     grayscale: 0,
+    pageGrayscale: 0,
     sepia: 0,
     useFont: false,
     fontFamily: isMacOS ? 'Helvetica Neue' : isWindows ? 'Segoe UI' : 'Open Sans',
